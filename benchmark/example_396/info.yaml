@@ -1,0 +1,27 @@
+commit_url: https://github.com/contiki-ng/contiki-ng/commit/5884a12d7d71c5bce0d97b1a387aeb7928189b04
+created_with: gpt-4o-mini
+cve: CVE-2019-9183
+cvss_score: 7.5
+cwe_id: CWE-191
+dafny_fix_cost_usd: 0.008655
+dafny_fix_model: gpt-4o
+dafny_needs_review: false
+dafny_spec: true
+dafny_verified: true
+generation_attempts: 1
+generation_cost_usd: 0.001068
+generation_timestamp: '2026-02-16T12:20:22.349260+00:00'
+patch_file: os/net/ipv6/sicslowpan.c
+severity: high
+source: real_patch
+validated: true
+validation_results:
+  compiles_bug: true
+  compiles_fix: true
+  compiles_test: true
+  dafny_verified: null
+  has_all_files: true
+  has_dafny_spec: true
+  metadata_valid: true
+  spec_nonempty: true
+vulnerability_type: integer_overflow

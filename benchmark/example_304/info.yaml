@@ -1,0 +1,27 @@
+commit_url: null
+created_with: gpt-4o-mini
+cve: CVE-2017-18278
+cvss_score: 7.8
+cwe_id: CWE-191
+dafny_fix_cost_usd: 0.169028
+dafny_fix_model: o1
+dafny_needs_review: false
+dafny_spec: true
+dafny_verified: true
+generation_attempts: 1
+generation_cost_usd: 0.000718
+generation_timestamp: '2026-02-16T04:45:49.610337+00:00'
+patch_file: null
+severity: high
+source: cve_description
+validated: true
+validation_results:
+  compiles_bug: true
+  compiles_fix: true
+  compiles_test: true
+  dafny_verified: null
+  has_all_files: true
+  has_dafny_spec: true
+  metadata_valid: true
+  spec_nonempty: true
+vulnerability_type: integer_overflow

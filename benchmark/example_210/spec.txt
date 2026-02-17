@@ -1,0 +1,1 @@
+The original code was vulnerable to a buffer overflow because the `snprintf` function was writing up to 64 bytes into a buffer that was only allocated for 32 bytes. This could lead to memory corruption, allowing local users to gain privileges or cause a denial of service. The fixed code ensures that the buffer size matches the maximum expected output of the `snprintf` function.

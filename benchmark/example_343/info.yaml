@@ -1,0 +1,27 @@
+commit_url: https://github.com/openssl/openssl/commit/f48b83b4fb7d6689584cf25f61ca63a4891f5b11
+created_with: gpt-4o-mini
+cve: CVE-2015-1789
+cvss_score: 7.5
+cwe_id: CWE-119
+dafny_fix_cost_usd: 0.093966
+dafny_fix_model: o1
+dafny_needs_review: false
+dafny_spec: true
+dafny_verified: true
+generation_attempts: 1
+generation_cost_usd: 0.001104
+generation_timestamp: '2026-02-16T11:56:35.440112+00:00'
+patch_file: crypto/x509/x509_vfy.c
+severity: high
+source: real_patch
+validated: true
+validation_results:
+  compiles_bug: true
+  compiles_fix: true
+  compiles_test: true
+  dafny_verified: null
+  has_all_files: true
+  has_dafny_spec: true
+  metadata_valid: true
+  spec_nonempty: true
+vulnerability_type: buffer_overflow

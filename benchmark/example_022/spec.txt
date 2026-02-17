@@ -1,0 +1,1 @@
+The original code was vulnerable to a buffer overflow because it copied data from an incoming SNMP packet into a fixed-size buffer without checking if the packet's length exceeded the buffer's capacity. This could allow an attacker to send a specially crafted packet that overflows the buffer, potentially leading to arbitrary code execution.

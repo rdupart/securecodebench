@@ -1,0 +1,1 @@
+The original code was vulnerable to a NULL pointer dereference, which could be exploited by an attacker to cause a denial of service by providing malformed JavaScript code that leads to a situation where the context pointer is NULL. This results in a crash when the program attempts to access the value of the context.

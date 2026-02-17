@@ -1,0 +1,1 @@
+The original code was vulnerable to an integer underflow when the `plen` parameter exceeded `0xFFFF`. This could lead to allocating a negative size for the buffer, causing undefined behavior and potential memory corruption. The fixed code checks the value of `plen` before performing any calculations, ensuring that the size remains valid and preventing underflow.

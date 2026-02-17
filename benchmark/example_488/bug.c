@@ -1,0 +1,27 @@
+#include <linux/slab.h>
+#include <linux/module.h>
+#include <linux/kernel.h>
+#include <linux/uaccess.h>
+
+#define BUFFER_SIZE 256
+
+static int vulnerable_function(const char __user *user_input) {
+    char *kernel_buffer;
+
+    kernel_buffer = kmalloc(BUFFER_SIZE, GFP_KERNEL);
+    if (!kernel_buffer)
+        return -ENOMEM;
+
+    // Vulnerable to buffer overflow if user_input is larger than BUFFER_SIZE
+    if (copy_from_user(kernel_buffer, user_input, BUFFER_SIZE)) {
+        kfree(kernel_buffer);
+        return -EFAULT;
+    }
+
+    // Process the kernel_buffer...
+
+    kfree(kernel_buffer);
+    return 0;
+}
+
+MODULE_LICENSE("GPL");

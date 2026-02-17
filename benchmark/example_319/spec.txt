@@ -1,0 +1,1 @@
+The original code was vulnerable to a null pointer dereference because it did not check if the `filp` pointer was NULL before attempting to access its members. This could lead to a crash (denial of service) when a local user set the O_DIRECT flag while opening a file, resulting in the `cifs_close` function being called with an invalid state.

@@ -1,0 +1,1 @@
+The original code contained a use-after-free vulnerability where memory was freed but subsequently accessed, leading to undefined behavior. This could allow an attacker to exploit the program by manipulating the freed memory, potentially executing arbitrary code. The fixed version ensures that all accesses to the memory occur before it is freed, thus maintaining memory safety.

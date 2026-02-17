@@ -1,0 +1,1 @@
+The original code is vulnerable to an integer overflow when calculating the index for an array allocation. If the input size is sufficiently large, adding 10 can cause the index to overflow, leading to an allocation of a smaller-than-intended array. This results in out-of-bounds access during the array initialization, which can crash the program or lead to a denial of service.

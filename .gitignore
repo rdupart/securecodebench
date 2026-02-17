@@ -1,0 +1,18 @@
+# Environment
+.env
+__pycache__/
+*.pyc
+
+# Logs (keep structure, ignore contents)
+logs/*.jsonl
+logs/*.log
+logs/*.txt
+logs/*.json
+logs/run_history/
+
+# Checkpoints (resume state, regenerated)
+checkpoints/
+
+# Temp files
+*.tmp
+_ai_fix_tmp.c

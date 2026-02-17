@@ -1,0 +1,1 @@
+The original code was vulnerable to a NULL pointer dereference because it attempted to write a request body to a temporary file without checking if the body was NULL. This could lead to a crash of the worker process when a crafted request was sent by an attacker. The fixed code checks for a NULL body before attempting to write, thus preventing the crash and ensuring stability.

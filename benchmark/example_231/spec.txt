@@ -1,0 +1,1 @@
+The original code was vulnerable to a buffer overflow due to the lack of bounds checking when copying data into a fixed-size buffer. An attacker could exploit this vulnerability by crafting a malicious file that, when processed, would lead to an out-of-bounds read or write, potentially allowing for arbitrary code execution or denial of service.

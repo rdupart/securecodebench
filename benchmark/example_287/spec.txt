@@ -1,0 +1,1 @@
+The original code was vulnerable to an integer underflow when the `size` parameter was zero. This caused `buffer_size` to become a very large value, leading to a potentially unsafe memory allocation and subsequent buffer manipulation. The fixed version checks for a zero size before performing any calculations, preventing the underflow and ensuring safe memory operations.

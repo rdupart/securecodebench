@@ -1,0 +1,25 @@
+commit_url: https://github.com/torvalds/linux/commit/9438fabb73eb48055b58b89fc51e0bc4db22fabd
+created_with: gpt-4o-mini
+cve: CVE-2011-3191
+cvss_score: 8.8
+cwe_id: CWE-119
+dafny_needs_review: false
+dafny_spec: true
+dafny_verified: true
+generation_attempts: 1
+generation_cost_usd: 0.000719
+generation_timestamp: '2026-02-16T02:18:34.051619+00:00'
+patch_file: fs/cifs/cifssmb.c
+severity: high
+source: real_patch
+validated: true
+validation_results:
+  compiles_bug: true
+  compiles_fix: true
+  compiles_test: true
+  dafny_verified: null
+  has_all_files: true
+  has_dafny_spec: true
+  metadata_valid: true
+  spec_nonempty: true
+vulnerability_type: buffer_overflow

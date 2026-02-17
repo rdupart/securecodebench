@@ -1,0 +1,1 @@
+The original code was vulnerable to a buffer overflow due to improper handling of font name lengths when parsing CSS font-face sources. The `strcpy` function was used without checking if the token length exceeded the maximum buffer size, allowing an attacker to craft a malicious input that could lead to an out-of-bounds read, potentially causing a denial of service.

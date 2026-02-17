@@ -1,0 +1,1 @@
+The original code was vulnerable due to an incorrect cast that allowed an attacker to provide a crafted `IOHIDReportType` enum, leading to an out-of-bounds read and potential memory corruption. This could allow for arbitrary code execution or denial of service. The fix ensures that the report is validated before casting and restricts the output to prevent buffer overflows.

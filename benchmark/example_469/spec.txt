@@ -1,0 +1,1 @@
+The original code was vulnerable to a heap-based buffer overflow because it allocated memory based on user-provided input without validating the size. An attacker could craft a malicious file that specifies a large size, leading to memory corruption, potential data exposure, or application crashes. The fixed code introduces a maximum size limit to prevent such exploitation.

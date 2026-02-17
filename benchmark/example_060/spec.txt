@@ -1,0 +1,1 @@
+The original code was vulnerable because it did not check for a zero-length input when allocating memory for an array buffer. This oversight allowed for an out-of-bounds write, leading to potential arbitrary code execution or denial of service. The fixed version ensures that any attempt to allocate a zero-length buffer is handled gracefully, preventing unsafe memory access.

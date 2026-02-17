@@ -1,0 +1,1 @@
+The original code was vulnerable to an integer overflow when calculating the size of the audio effect structure, which could lead to a buffer overflow when allocating memory. An attacker could exploit this vulnerability by sending crafted data that would cause the allocated memory to be smaller than intended, potentially leading to memory corruption and privilege escalation.

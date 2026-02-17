@@ -1,0 +1,1 @@
+The original code was vulnerable due to a use-after-free condition, where memory allocated for a buffer was freed but still accessed afterward. This could allow an attacker to execute arbitrary code by manipulating the freed memory. The fixed version ensures that after freeing the memory, the pointer is set to NULL, preventing any further access to the invalid memory location.

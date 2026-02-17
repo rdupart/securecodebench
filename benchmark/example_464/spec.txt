@@ -1,0 +1,1 @@
+The original code was vulnerable to a stack-based buffer overflow due to the use of `strcpy`, which does not check the length of the input before copying it into a fixed-size buffer. An attacker could exploit this vulnerability by sending a specially crafted input that exceeds the buffer size, potentially allowing them to overwrite adjacent memory and execute arbitrary code.

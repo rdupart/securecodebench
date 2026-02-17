@@ -1,0 +1,1 @@
+The original code was vulnerable to an integer underflow when the length of the serial number was zero. This could lead to a negative value being used for memory allocation, causing a crash or undefined behavior. The fixed code checks for a zero length before performing any calculations, ensuring that memory allocation is safe and valid.

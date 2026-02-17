@@ -1,0 +1,1 @@
+The original code was vulnerable because it did not properly check the bounds of the buffer when handling escape sequences. If an incomplete escape sequence was processed, it could lead to writing beyond the end of the buffer, potentially causing a buffer overflow. The fixed code ensures that the buffer is not overrun by checking the index before writing to it.

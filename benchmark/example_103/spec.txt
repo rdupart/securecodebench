@@ -1,0 +1,1 @@
+The original code was vulnerable to a use-after-free condition because it allowed access to a freed memory location after the object was deallocated. This could lead to arbitrary code execution or crashes, as the program continued to reference memory that was no longer valid. The fix involved nullifying the pointer after freeing it to prevent any further access.

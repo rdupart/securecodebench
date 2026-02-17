@@ -1,0 +1,1 @@
+The original code was vulnerable due to improper handling of format strings in the `printf` function. By directly passing user input to `printf`, an attacker could exploit this to execute arbitrary code or read sensitive memory contents. The fixed code ensures that user input is properly formatted and does not allow for format string vulnerabilities.

@@ -1,0 +1,27 @@
+commit_url: https://github.com/php/php-src/commit/abd159cce48f3e34f08e4751c568e09677d5ec9c
+created_with: gpt-4o-mini
+cve: CVE-2016-5096
+cvss_score: 8.6
+cwe_id: CWE-190
+dafny_fix_cost_usd: 0.009031
+dafny_fix_model: o3-mini
+dafny_needs_review: false
+dafny_spec: true
+dafny_verified: true
+generation_attempts: 1
+generation_cost_usd: 0.000702
+generation_timestamp: '2026-02-16T03:33:54.194339+00:00'
+patch_file: ext/standard/file.c
+severity: high
+source: real_patch
+validated: true
+validation_results:
+  compiles_bug: true
+  compiles_fix: true
+  compiles_test: true
+  dafny_verified: null
+  has_all_files: true
+  has_dafny_spec: true
+  metadata_valid: true
+  spec_nonempty: true
+vulnerability_type: integer_overflow

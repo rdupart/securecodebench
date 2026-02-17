@@ -1,0 +1,1 @@
+The original code was vulnerable due to the use of a user-controlled string as a format specifier in the `printf` function. This allowed an attacker to manipulate the output format, potentially leading to information disclosure or a crash of the server. By using a fixed format string in the `printf` call, the fixed version prevents any unintended format string exploitation.

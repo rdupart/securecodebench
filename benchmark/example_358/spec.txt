@@ -1,0 +1,1 @@
+The original code was vulnerable to an out-of-bounds read because the loop iterated one time too many, allowing access to memory beyond the allocated buffer. This could lead to a crash or undefined behavior when processing crafted UTF-8 data. The fix ensures that the loop only iterates through valid indices of the input string.

@@ -1,0 +1,1 @@
+The original code was vulnerable to an out-of-bounds read due to the lack of bounds checking on the `field_tag` when comparing tags. If the `field_tag` was greater than or equal to the number of fields in the directory, it could lead to accessing memory outside the allocated bounds, potentially causing a denial of service or exposing sensitive information.

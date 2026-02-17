@@ -1,0 +1,1 @@
+The original code was vulnerable to a null pointer dereference because it did not check if the `qdisc` pointer was NULL before attempting to access its members. This could lead to a denial of service through a kernel panic (OOPS). The fix ensures that the pointer is checked for NULL before dereferencing, preventing the crash and maintaining system stability.

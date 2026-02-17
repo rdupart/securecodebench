@@ -1,0 +1,1 @@
+The original code was vulnerable to a buffer overflow because it did not check if the `stride` parameter was large enough to accommodate the memory access pattern in the `dest` array. If `stride` was less than 8, the code would attempt to write beyond the allocated memory for `dest`, leading to potential memory corruption and security issues.

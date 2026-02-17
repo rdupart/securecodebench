@@ -1,0 +1,1 @@
+The original code was vulnerable to an out-of-bounds read due to the use of `strcpy`, which does not check the length of the input string before copying it into a fixed-size buffer. If an attacker provided a document string longer than the buffer size, it could lead to reading beyond the allocated memory, potentially exposing sensitive information or causing a denial of service.

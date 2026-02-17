@@ -1,0 +1,1 @@
+The original code is vulnerable to a buffer over-read due to improper bounds checking when writing to the output buffer during the LZW encoding process. If a crafted BMP image is processed, it can lead to reading beyond the allocated memory, potentially causing a denial of service or exposing sensitive data.

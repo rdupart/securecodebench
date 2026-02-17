@@ -1,0 +1,1 @@
+The original code was vulnerable to a null pointer dereference when processing a DNS response. If the `dns_query` structure was not properly initialized, accessing its `name` field could lead to a crash of the worker process. The fixed version checks for null pointers before dereferencing, ensuring that the program can handle such cases gracefully without crashing.

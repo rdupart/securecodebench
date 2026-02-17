@@ -1,0 +1,1 @@
+The fix enforces memory safety by preventing a double free of the `new_blkg` object. The original code was vulnerable because it attempted to free `new_blkg` if `blkg` was an error, which could lead to a double free if `blkg` was NULL. The fix addresses this by returning early when `blkg` is an error, thus avoiding the call to `blkg_free(new_blkg)`.

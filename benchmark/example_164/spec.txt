@@ -1,0 +1,1 @@
+The original code was vulnerable to format string injection because it directly used user-controlled input as the format string in the `printf` function. This could allow an attacker to manipulate the output and potentially execute arbitrary code. The fixed version ensures that a safe format string is used, preventing any unintended format specifiers from being processed.

@@ -1,0 +1,1 @@
+The original code contained a use-after-free vulnerability where a pointer to a freed memory block was accessed after it had been deallocated. This could allow an attacker to manipulate the program's execution flow, potentially leading to arbitrary code execution. The fix ensures that the frame is processed before it is freed, preventing any access to invalid memory.

@@ -1,0 +1,38 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+void process_dir_file(const char *filename) {
+    FILE *file = fopen(filename, "rb");
+    if (!file) {
+        perror("Failed to open file");
+        return;
+    }
+
+    // Read header
+    char header[8];
+    fread(header, sizeof(char), 8, file);
+
+    // Assume the header contains the size of the data
+    unsigned int data_size;
+    memcpy(&data_size, header + 4, sizeof(data_size));
+
+    // Vulnerable: allocating a buffer without checking the size
+    char *buffer = (char *)malloc(data_size);
+    fread(buffer, sizeof(char), data_size, file);
+
+    // Process buffer (potentially unsafe operations)
+    printf("Processing %s with size %u\n", filename, data_size);
+
+    free(buffer);
+    fclose(file);
+}
+
+int main(int argc, char *argv[]) {
+    if (argc < 2) {
+        fprintf(stderr, "Usage: %s <dir_file>\n", argv[0]);
+        return 1;
+    }
+    process_dir_file(argv[1]);
+    return 0;
+}

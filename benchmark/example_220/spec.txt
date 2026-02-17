@@ -1,0 +1,1 @@
+The original code was vulnerable to a buffer overflow because it did not properly validate the length of the ACPI table against the maximum allowed size before copying data into a fixed-size buffer. This could allow an attacker to craft an ACPI table with a length greater than the buffer size, leading to memory corruption and potential privilege escalation.

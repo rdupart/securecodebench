@@ -1,0 +1,1 @@
+The original code was vulnerable due to a double free condition where the same memory was freed twice without being reset to NULL after the first free. This could lead to arbitrary code execution as the application could potentially reuse the freed memory, allowing an attacker to manipulate program flow.

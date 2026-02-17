@@ -1,0 +1,1 @@
+The original code was vulnerable to a buffer overflow due to a lack of bounds checking when accessing the `refs` array in the `grant_map` structure. If an attacker provided an index greater than or equal to `MAX_GRANT_REF`, it would lead to writing outside the allocated memory for `refs`, potentially allowing them to overwrite critical data and gain host OS privileges.

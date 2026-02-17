@@ -1,0 +1,1 @@
+The original code contained a use-after-free vulnerability where the `current` node was freed before moving to the next node. This allowed the program to access freed memory, leading to potential arbitrary code execution or application crashes. The fix ensures that the next node is stored before freeing the current node, preventing access to invalid memory.

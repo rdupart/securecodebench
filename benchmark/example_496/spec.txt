@@ -1,0 +1,1 @@
+The original code was vulnerable to a buffer overflow because it allowed a user-controlled size to dictate how much data was copied into a fixed-size kernel buffer without any checks. This could lead to arbitrary code execution within the kernel context if a malicious user provided a size greater than the allocated buffer, potentially overwriting adjacent memory.

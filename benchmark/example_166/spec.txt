@@ -1,0 +1,1 @@
+The original code was vulnerable to an integer overflow when calculating the length of the input string, which could lead to a heap-based buffer overflow. If a malicious user provided a specially crafted input string, it could cause the allocation size to be incorrectly calculated, allowing for an out-of-bounds write, which could lead to arbitrary code execution.

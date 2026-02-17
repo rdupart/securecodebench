@@ -1,0 +1,1 @@
+The original code was vulnerable to a use-after-free condition due to a double free of the TCPListener structure. After the first call to `cleanup_listener`, the `listener` pointer was still used to access its members, which led to undefined behavior and potential remote code execution. The fixed version ensures that the listener is only accessed before it is freed.

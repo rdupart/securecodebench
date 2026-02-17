@@ -1,0 +1,1000 @@
+# ============================================================================
+#  SecureCodeBench — Master Outline
+# ============================================================================
+#
+#  A benchmark dataset for evaluating AI-assisted secure code rewriting.
+#  500 examples of REAL vulnerability -> fix pairs, with formal verification.
+#
+#  DATA SOURCE: Real CVE patches from NVD + GitHub (not LLM-invented code).
+#  GPT ROLE:    Clean/format real code, generate Rust/Dafny/tests, QA.
+#  HARD CONSTRAINT: $100 GPT API budget — every dollar is tracked.
+#
+# ============================================================================
+
+
+# ============================================================================
+#  SECTION -1: DATA PIPELINE PHILOSOPHY
+# ============================================================================
+#
+#  THIS IS A CONFERENCE-GRADE BENCHMARK. Every example must be:
+#    1. TRACEABLE — linked to a real CVE ID with real NVD metadata
+#    2. ACCURATE  — based on real patches, not generic textbook examples
+#    3. VERIFIED  — compilable, validated, with formal Dafny proofs
+#
+#  HOW DATA FLOWS:
+#
+#    ┌──────────────────────────────────────────────────────────────────┐
+#    │  NVD API (free)                                                  │
+#    │  → Real CVE metadata: description, CVSS score, CWE type         │
+#    │  → Reference URLs pointing to patches                           │
+#    └──────────────┬───────────────────────────────────────────────────┘
+#                   │
+#    ┌──────────────▼───────────────────────────────────────────────────┐
+#    │  GitHub API (free)                                               │
+#    │  → Real commit diff: actual vulnerable code + actual fix         │
+#    │  → Commit message, files changed                                 │
+#    │  → Works for GitHub-hosted projects (curl, redis, etc.)         │
+#    └──────────────┬───────────────────────────────────────────────────┘
+#                   │
+#    ┌──────────────▼───────────────────────────────────────────────────┐
+#    │  GPT (gpt-4o-mini / gpt-4o)                                     │
+#    │  GPT's job is NOT to invent code. GPT's job is:                 │
+#    │    a) Clean/minimize real patch code into standalone examples    │
+#    │    b) Generate Rust translation of the real fix                 │
+#    │    c) Write plain-English security specification                │
+#    │    d) Write Dafny formal specification                          │
+#    │    e) Generate test case that triggers the real vulnerability   │
+#    │                                                                  │
+#    │  TWO MODES:                                                      │
+#    │    REAL PATCH MODE: GPT gets actual before/after code from      │
+#    │      GitHub diff. Formats it into standalone compilable example. │
+#    │    DESCRIPTION MODE: No patch found. GPT uses its knowledge of  │
+#    │      the specific CVE (from training data) to reconstruct the   │
+#    │      vulnerability accurately. Still traceable to real CVE ID.  │
+#    └──────────────┬───────────────────────────────────────────────────┘
+#                   │
+#    ┌──────────────▼───────────────────────────────────────────────────┐
+#    │  VALIDATION LAYER                                                │
+#    │  → Compilation checks (gcc -fsyntax-only)                       │
+#    │  → Dafny formal verification                                    │
+#    │  → Metadata integrity checks                                    │
+#    │  → Manual review of random sample                               │
+#    └──────────────────────────────────────────────────────────────────┘
+#
+#  WHY THIS APPROACH (for reviewers):
+#    - Pure scraping: real code but messy, non-compilable, multi-file
+#    - Pure LLM: clean but not "real" — reviewers will question it
+#    - Our hybrid: REAL CVE grounding + LLM formatting = best of both
+#    - Every example has: real CVE ID, real NVD metadata, real CVSS score
+#    - info.yaml tracks source: "real_patch" vs "cve_description"
+#    - Reviewers can verify any example against the original CVE
+
+
+# ============================================================================
+#  SECTION 0: BUDGET & COST MANAGEMENT
+# ============================================================================
+#
+#  BUDGET CAP: $100.00
+#
+#  MODEL STRATEGY (cheapest-first):
+#  ┌──────────────────────┬──────────────┬──────────────┬──────────────────────┐
+#  │ Model                │ Input $/1M   │ Output $/1M  │ Use When             │
+#  ├──────────────────────┼──────────────┼──────────────┼──────────────────────┤
+#  │ gpt-4o-mini          │ $0.15        │ $0.60        │ DEFAULT for all gen  │
+#  │ gpt-4o               │ $2.50        │ $10.00       │ Complex CVEs only    │
+#  │ gpt-4o (fallback)    │ $2.50        │ $10.00       │ When mini fails 2x   │
+#  └──────────────────────┴──────────────┴──────────────┴──────────────────────┘
+#
+#  DECISION LOGIC:
+#    1. Always try gpt-4o-mini first (~$0.001-0.003 per example)
+#    2. If mini fails validation (bad code, won't compile, incomplete), retry once
+#    3. If mini fails twice, escalate to gpt-4o (~$0.02-0.05 per example)
+#    4. Log which model was used and cost for every single call
+#
+#  ESTIMATED COSTS (500 examples):
+#    - If 80% succeed on mini:  400 * $0.003 + 100 * $0.04 = ~$5.20
+#    - Validation reruns:       ~$3.00
+#    - Evaluation baselines:    ~$10.00
+#    - Buffer for retries:      ~$5.00
+#    - ESTIMATED TOTAL:         ~$23.00 (well under $100)
+#    - REMAINING FOR PAPER/EXPERIMENTS: ~$77.00
+#
+#  COST TRACKING FILES:
+#    logs/cost_tracker.json    — Running total, per-call breakdown
+#    logs/budget_report.txt    — Human-readable summary, updated each run
+#
+#  BUDGET GUARDRAILS (enforced in code):
+#    - HARD STOP at $95 (leave $5 buffer)
+#    - WARNING at $50, $75, $90
+#    - Every API call checks remaining budget BEFORE sending request
+#    - If budget exceeded, program exits gracefully with state saved
+
+
+# ============================================================================
+#  SECTION 1: PROJECT STRUCTURE
+# ============================================================================
+#
+#  SecureCodeBench/
+#  ├── .env                          # GPT_API_KEY (gitignored)
+#  ├── outline.txt                   # This file
+#  ├── requirements.txt              # Python dependencies (pinned)
+#  ├── README.md                     # Project overview
+#  │
+#  ├── config/
+#  │   └── settings.yaml             # All tunable parameters in one place
+#  │                                 #   - budget_limit, warning_thresholds
+#  │                                 #   - default_model, fallback_model
+#  │                                 #   - retry_count, rate_limit_delay
+#  │                                 #   - paths to logs, benchmark, etc.
+#  │
+#  ├── scripts/
+#  │   ├── __init__.py
+#  │   ├── generate_examples.py      # Main pipeline: NVD->GitHub->GPT->files
+#  │   ├── cve_fetcher.py            # NVD API + GitHub patch extraction
+#  │   ├── add_dafny_specs.py        # Retrofit Dafny specs (Option B)
+#  │   ├── validate.py               # Automated validation
+#  │   ├── evaluate.py               # Evaluation framework
+#  │   ├── prompts.py                # All GPT prompt templates
+#  │   ├── cost_tracker.py           # Budget tracking module
+#  │   ├── logger.py                 # Centralized logging module
+#  │   ├── checkpoint.py             # Resume/checkpoint system
+#  │   └── api_client.py             # Wrapper around OpenAI with cost tracking
+#  │
+#  ├── benchmark/                    # Generated examples (500 folders)
+#  │   ├── example_001/
+#  │   │   ├── bug.c
+#  │   │   ├── fix.c
+#  │   │   ├── fix.rs
+#  │   │   ├── spec.txt
+#  │   │   ├── spec.dfy              # FORMAL Dafny specification (NEW)
+#  │   │   ├── proof.txt             # Dafny verification output (NEW)
+#  │   │   ├── info.yaml
+#  │   │   └── test.c
+#  │   ├── example_002/
+#  │   └── ...
+#  │
+#  ├── data/
+#  │   ├── cve_list.txt              # Master list of CVE IDs to process
+#  │   └── cve_cache/                # Cached NVD responses (avoid re-fetching)
+#  │       ├── CVE-2021-3156.json
+#  │       └── ...
+#  │
+#  ├── logs/                         # ALL runtime logs go here
+#  │   ├── cost_tracker.json         # Budget: cumulative cost, per-call log
+#  │   ├── budget_report.txt         # Human-readable cost summary
+#  │   ├── generation_log.jsonl      # One JSON line per generation attempt
+#  │   ├── validation_log.jsonl      # One JSON line per validation run
+#  │   ├── evaluation_log.jsonl      # One JSON line per evaluation run
+#  │   ├── errors.log                # All errors/exceptions with tracebacks
+#  │   ├── api_calls.jsonl           # Raw log of every API request/response
+#  │   └── run_history/              # Per-run snapshots
+#  │       ├── run_20260215_143022/
+#  │       │   ├── console_output.txt    # Captured stdout/stderr
+#  │       │   ├── run_metadata.json     # Start time, end time, args, result
+#  │       │   └── checkpoint.json       # State at end of this run
+#  │       └── ...
+#  │
+#  ├── checkpoints/                  # Resume state
+#  │   ├── generation_state.json     # Which CVEs done, which pending, which failed
+#  │   ├── validation_state.json     # Which examples validated, results
+#  │   └── evaluation_state.json     # Which evaluations done, scores
+#  │
+#  ├── validation/                   # Validation scripts & results
+#  │   └── results/
+#  │       └── validation_summary.json
+#  │
+#  └── docs/                         # Documentation
+#      └── paper_draft.md
+
+
+# ============================================================================
+#  SECTION 2: LOGGING SYSTEM (COMPREHENSIVE)
+# ============================================================================
+#
+#  PRINCIPLE: Every action is traceable. If the program crashes, we know
+#  exactly what happened, what succeeded, and where to resume.
+#
+#  --- 2.1 LIVE CONSOLE LOGGING ---
+#
+#  All scripts print live progress to stdout AND tee to a file:
+#
+#    [2026-02-15 14:30:22] [INFO]  Starting generation run...
+#    [2026-02-15 14:30:22] [INFO]  Budget remaining: $97.43
+#    [2026-02-15 14:30:23] [INFO]  Processing CVE-2021-3156 (1/500)
+#    [2026-02-15 14:30:23] [API]   Model: gpt-4o-mini | Tokens: 1,243 in / 2,891 out
+#    [2026-02-15 14:30:25] [COST]  This call: $0.0019 | Session: $0.0019 | Total: $2.57
+#    [2026-02-15 14:30:25] [OK]    Saved example_001/ (6 files)
+#    [2026-02-15 14:30:27] [INFO]  Processing CVE-2019-12345 (2/500)
+#    [2026-02-15 14:30:28] [WARN]  gpt-4o-mini returned incomplete response, retrying...
+#    [2026-02-15 14:30:30] [WARN]  Retry 2/2 failed, escalating to gpt-4o
+#    [2026-02-15 14:30:33] [API]   Model: gpt-4o | Tokens: 1,102 in / 3,456 out
+#    [2026-02-15 14:30:33] [COST]  This call: $0.0372 | Session: $0.0391 | Total: $2.61
+#    [2026-02-15 14:30:33] [OK]    Saved example_002/ (6 files)
+#    ...
+#
+#  Console output is also saved to:
+#    logs/run_history/run_YYYYMMDD_HHMMSS/console_output.txt
+#
+#
+#  --- 2.2 STRUCTURED JSON LOGS ---
+#
+#  Every generation attempt -> one line in logs/generation_log.jsonl:
+#  {
+#    "timestamp": "2026-02-15T14:30:25Z",
+#    "cve_id": "CVE-2021-3156",
+#    "example_id": "example_001",
+#    "model_used": "gpt-4o-mini",
+#    "tokens_in": 1243,
+#    "tokens_out": 2891,
+#    "cost_usd": 0.0019,
+#    "attempt": 1,
+#    "status": "success",
+#    "files_created": ["bug.c", "fix.c", "fix.rs", "spec.txt", "info.yaml", "test.c"],
+#    "duration_seconds": 2.3,
+#    "error": null
+#  }
+#
+#  Every API call -> one line in logs/api_calls.jsonl:
+#  {
+#    "timestamp": "2026-02-15T14:30:25Z",
+#    "model": "gpt-4o-mini",
+#    "prompt_hash": "a1b2c3...",          # SHA256 of prompt (not full prompt, save space)
+#    "prompt_length_chars": 1842,
+#    "tokens_in": 1243,
+#    "tokens_out": 2891,
+#    "cost_usd": 0.0019,
+#    "latency_ms": 2134,
+#    "status_code": 200,
+#    "error": null
+#  }
+#
+#
+#  --- 2.3 COST TRACKER FILE (logs/cost_tracker.json) ---
+#
+#  Updated after EVERY API call. Structure:
+#  {
+#    "budget_limit_usd": 100.00,
+#    "total_spent_usd": 2.61,
+#    "remaining_usd": 97.39,
+#    "warning_thresholds": [50, 75, 90, 95],
+#    "warnings_triggered": [false, false, false, false],
+#    "total_api_calls": 47,
+#    "calls_by_model": {
+#      "gpt-4o-mini": { "count": 42, "total_cost": 0.09 },
+#      "gpt-4o":      { "count": 5,  "total_cost": 2.52 }
+#    },
+#    "last_updated": "2026-02-15T14:30:33Z"
+#  }
+#
+#
+#  --- 2.4 ERROR LOG (logs/errors.log) ---
+#
+#  Full tracebacks for every exception. Format:
+#
+#    === ERROR 2026-02-15 14:30:28 ===
+#    CVE: CVE-2019-12345
+#    Phase: generation
+#    Attempt: 2
+#    Model: gpt-4o-mini
+#    Error Type: IncompleteResponseError
+#    Message: Response missing RUST code block
+#    Traceback:
+#      File "scripts/generate_examples.py", line 142
+#        ...
+#    =========================================
+#
+#
+#  --- 2.5 BUDGET REPORT (logs/budget_report.txt) ---
+#
+#  Regenerated on every run. Human-friendly:
+#
+#    ╔══════════════════════════════════════╗
+#    ║    SecureCodeBench Budget Report     ║
+#    ╠══════════════════════════════════════╣
+#    ║  Budget:    $100.00                  ║
+#    ║  Spent:       $2.61                  ║
+#    ║  Remaining:  $97.39                  ║
+#    ║  Usage:       2.6%                   ║
+#    ╠══════════════════════════════════════╣
+#    ║  API Calls:  47                      ║
+#    ║  gpt-4o-mini: 42 calls ($0.09)      ║
+#    ║  gpt-4o:       5 calls ($2.52)      ║
+#    ╠══════════════════════════════════════╣
+#    ║  Examples Generated: 45 / 500       ║
+#    ║  Examples Validated: 0  / 500       ║
+#    ║  Avg Cost/Example:   $0.058         ║
+#    ║  Projected Total:    $29.00         ║
+#    ╚══════════════════════════════════════╝
+
+
+# ============================================================================
+#  SECTION 3: CHECKPOINT & RESUME SYSTEM
+# ============================================================================
+#
+#  PRINCIPLE: If the program terminates (crash, Ctrl+C, budget hit, power loss),
+#  we lose ZERO progress. Next run picks up exactly where we left off.
+#
+#  --- 3.1 HOW IT WORKS ---
+#
+#  1. Before processing each CVE, save state to checkpoints/generation_state.json
+#  2. After processing each CVE, update state with result
+#  3. On startup, load checkpoint and skip already-completed CVEs
+#  4. Signal handlers (SIGINT, SIGTERM) trigger graceful save before exit
+#
+#  --- 3.2 CHECKPOINT FILE (checkpoints/generation_state.json) ---
+#
+#  {
+#    "phase": "generation",
+#    "last_updated": "2026-02-15T14:30:33Z",
+#    "total_cves": 500,
+#    "completed": ["CVE-2021-3156", "CVE-2019-12345", ...],
+#    "failed": {
+#      "CVE-2020-99999": {
+#        "attempts": 2,
+#        "last_error": "Incomplete response",
+#        "last_model": "gpt-4o",
+#        "last_attempt_time": "2026-02-15T14:30:28Z"
+#      }
+#    },
+#    "pending": ["CVE-2022-11111", "CVE-2023-22222", ...],
+#    "in_progress": null,
+#    "stats": {
+#      "total_completed": 45,
+#      "total_failed": 3,
+#      "total_pending": 452,
+#      "total_spent_usd": 2.61
+#    }
+#  }
+#
+#  --- 3.3 RESUME FLOW ---
+#
+#  on_startup():
+#    1. Check if checkpoints/generation_state.json exists
+#    2. If YES:
+#       - Load state
+#       - Print: "Resuming from checkpoint: 45/500 complete, $2.61 spent"
+#       - Skip completed CVEs
+#       - Retry "in_progress" (was interrupted mid-processing)
+#       - Continue with pending list
+#    3. If NO:
+#       - Fresh start
+#       - Load CVE list from data/cve_list.txt
+#       - Initialize checkpoint
+#
+#  on_each_cve(cve_id):
+#    1. Set in_progress = cve_id
+#    2. Save checkpoint
+#    3. Process CVE (call API, parse, save files)
+#    4. On success: move to completed, clear in_progress
+#    5. On failure: move to failed with error details
+#    6. Save checkpoint
+#
+#  on_shutdown(signal):
+#    1. If in_progress: mark as pending (will retry on resume)
+#    2. Save final checkpoint
+#    3. Save cost tracker
+#    4. Print summary
+#    5. Exit cleanly
+#
+#  --- 3.4 SAME PATTERN FOR VALIDATION & EVALUATION ---
+#
+#  checkpoints/validation_state.json:
+#  {
+#    "phase": "validation",
+#    "examples_validated": ["example_001", "example_002", ...],
+#    "examples_pending": ["example_003", ...],
+#    "results": {
+#      "example_001": { "compiles_bug": true, "compiles_fix": true, ... },
+#      ...
+#    }
+#  }
+#
+#  checkpoints/evaluation_state.json:
+#  {
+#    "phase": "evaluation",
+#    "models_tested": { "gpt-4o-mini": { ... }, "gpt-4o": { ... } },
+#    "examples_evaluated": { ... },
+#    "examples_pending": [ ... ]
+#  }
+
+
+# ============================================================================
+#  SECTION 4: CORE MODULES (IMPLEMENTATION PLAN)
+# ============================================================================
+#
+#  --- 4.1 scripts/api_client.py ---
+#
+#  Central wrapper around OpenAI API. ALL API calls go through here.
+#
+#  class APIClient:
+#    __init__(self):
+#      - Load API key from .env
+#      - Load cost tracker from logs/cost_tracker.json (or create new)
+#      - Load settings from config/settings.yaml
+#
+#    call(self, prompt, model=None, max_retries=2):
+#      - If model is None, use default (gpt-4o-mini)
+#      - CHECK BUDGET before calling (raise BudgetExceededError if over)
+#      - Make API call with error handling (rate limits, timeouts)
+#      - Calculate cost from token usage
+#      - Log to api_calls.jsonl
+#      - Update cost_tracker.json
+#      - Print live cost info to console
+#      - If budget warning threshold crossed, print WARNING
+#      - Return response + metadata (cost, tokens, model)
+#
+#    call_with_fallback(self, prompt, max_retries=2):
+#      - Try gpt-4o-mini first
+#      - If fails (incomplete, bad quality), retry on mini
+#      - If still fails, escalate to gpt-4o
+#      - Return response + which model succeeded
+#
+#    get_remaining_budget(self):
+#      - Return budget_limit - total_spent
+#
+#    get_cost_summary(self):
+#      - Return formatted cost report string
+#
+#
+#  --- 4.2 scripts/cost_tracker.py ---
+#
+#  class CostTracker:
+#    __init__(self, budget_limit=100.0, tracker_path="logs/cost_tracker.json"):
+#      - Load existing tracker or create new
+#
+#    record_call(self, model, tokens_in, tokens_out):
+#      - Calculate cost based on model pricing
+#      - Update totals
+#      - Save to disk immediately (crash-safe)
+#      - Check warning thresholds
+#      - Return cost of this call
+#
+#    check_budget(self):
+#      - Return True if we can afford at least one more call
+#      - Return False and reason if not
+#
+#    generate_report(self):
+#      - Write human-readable report to budget_report.txt
+#
+#    MODEL_PRICING (dict):
+#      "gpt-4o-mini":  { "input": 0.15/1M, "output": 0.60/1M  }
+#      "gpt-4o":       { "input": 2.50/1M, "output": 10.00/1M }
+#
+#
+#  --- 4.3 scripts/logger.py ---
+#
+#  Centralized logging. Every script imports this.
+#
+#  setup_logging(run_name=None):
+#    - Create logs/ directory if not exists
+#    - Create run-specific directory: logs/run_history/run_YYYYMMDD_HHMMSS/
+#    - Set up Python logging:
+#        - Console handler (live output with colors)
+#        - File handler -> run-specific console_output.txt
+#        - Error handler -> errors.log
+#    - Return logger
+#
+#  log_generation(data: dict):
+#    - Append one JSON line to logs/generation_log.jsonl
+#
+#  log_validation(data: dict):
+#    - Append one JSON line to logs/validation_log.jsonl
+#
+#  log_evaluation(data: dict):
+#    - Append one JSON line to logs/evaluation_log.jsonl
+#
+#  log_api_call(data: dict):
+#    - Append one JSON line to logs/api_calls.jsonl
+#
+#
+#  --- 4.4 scripts/checkpoint.py ---
+#
+#  class CheckpointManager:
+#    __init__(self, phase, checkpoint_dir="checkpoints"):
+#      - Load existing checkpoint or create new
+#
+#    mark_in_progress(self, item_id):
+#      - Set current item, save immediately
+#
+#    mark_completed(self, item_id, result=None):
+#      - Move from in_progress to completed
+#      - Store result if provided
+#      - Save immediately
+#
+#    mark_failed(self, item_id, error_info):
+#      - Move from in_progress to failed
+#      - Store error details (attempts, message, traceback)
+#      - Save immediately
+#
+#    get_pending(self):
+#      - Return list of items not yet completed or permanently failed
+#
+#    get_progress_summary(self):
+#      - Return string: "45/500 complete, 3 failed, 452 pending"
+#
+#    save(self):
+#      - Write checkpoint to disk (atomic write: write to .tmp then rename)
+#
+#    load(self):
+#      - Read checkpoint from disk
+#      - If in_progress is set (interrupted), move back to pending
+#
+#
+#  --- 4.5 scripts/prompts.py ---
+#
+#  All GPT prompts as template strings.
+#
+#  EXTRACTION_PROMPT:
+#    - Input: CVE ID
+#    - Ask for: vulnerable C code, fixed C code, fixed Rust code,
+#               security spec, vulnerability type, severity, test case
+#    - Structured output format with clear delimiters (```c, ```rust, etc.)
+#    - Explicit instructions to keep code under 50 lines
+#    - Request COMPILABLE code (not pseudocode)
+#
+#  VALIDATION_PROMPT:
+#    - Input: generated code
+#    - Ask GPT to check if code is valid, compilable, correct
+#    - Much shorter/cheaper than generation
+#    - Uses gpt-4o-mini ONLY (cost control)
+#
+#  EVALUATION_PROMPT:
+#    - Input: buggy code
+#    - Ask AI to produce a fix
+#    - Used for baseline evaluation
+#
+#
+#  --- 4.6 scripts/generate_examples.py ---
+#
+#  Main pipeline. Orchestrates everything.
+#
+#  main():
+#    1. Setup logging
+#    2. Load settings
+#    3. Initialize APIClient, CostTracker, CheckpointManager
+#    4. Load CVE list from data/cve_list.txt
+#    5. Check for existing checkpoint (resume if exists)
+#    6. Register signal handlers (Ctrl+C -> graceful shutdown)
+#    7. For each pending CVE:
+#       a. Check budget
+#       b. Mark in_progress
+#       c. Call API with fallback strategy
+#       d. Parse response into files
+#       e. Save files to benchmark/example_NNN/
+#       f. Mark completed + log
+#       g. Rate limit delay (configurable, default 1 sec)
+#    8. Print final summary
+#    9. Generate budget report
+#
+#  parse_gpt_response(content):
+#    - Extract code blocks between ``` markers
+#    - Handle edge cases (missing blocks, malformed output)
+#    - Return dict with all 6 file contents
+#    - If any field missing, raise IncompleteResponseError
+#
+#  save_example(example_id, data, output_dir):
+#    - Create example directory
+#    - Write all 6 files
+#    - Write info.yaml with metadata (CVE, model used, cost, timestamp)
+#
+#
+#  --- 4.7 scripts/validate.py ---
+#
+#  validate_example(example_dir):
+#    - Check all 6 required files exist
+#    - Try gcc -c bug.c (compiles?)
+#    - Try gcc -c fix.c (compiles?)
+#    - Try gcc -c test.c (compiles?)
+#    - Check info.yaml is valid YAML with required fields
+#    - Check spec.txt is non-empty
+#    - Return results dict
+#
+#  validate_all():
+#    - Load checkpoint (skip already validated)
+#    - For each example:
+#      - Validate
+#      - Log result
+#      - Update checkpoint
+#    - Print summary statistics
+#    - Generate validation report
+#
+#
+#  --- 4.8 scripts/evaluate.py ---
+#
+#  test_ai_tool(ai_function, benchmark_dir):
+#    - Load checkpoint (skip already evaluated)
+#    - For each example:
+#      - Feed bug.c to AI function
+#      - Compare output to fix.c
+#      - Check if fix compiles
+#      - Check if fix passes test
+#      - Log result
+#      - Update checkpoint
+#    - Calculate success rate
+#    - Return leaderboard entry
+#
+#  Baseline functions:
+#    - gpt4o_mini_baseline(buggy_code) -> calls gpt-4o-mini
+#    - gpt4o_baseline(buggy_code) -> calls gpt-4o
+
+
+# ============================================================================
+#  SECTION 5: CONFIG FILE (config/settings.yaml)
+# ============================================================================
+#
+#  budget:
+#    limit_usd: 100.00
+#    hard_stop_usd: 95.00
+#    warning_thresholds: [50, 75, 90, 95]
+#
+#  models:
+#    default: "gpt-4o-mini"
+#    fallback: "gpt-4o"
+#    max_retries_before_fallback: 2
+#    temperature: 0.3
+#    max_tokens: 4096
+#
+#  rate_limiting:
+#    delay_between_calls_sec: 1.0
+#    max_retries_on_rate_limit: 5
+#    backoff_multiplier: 2.0
+#
+#  paths:
+#    benchmark_dir: "benchmark"
+#    logs_dir: "logs"
+#    checkpoints_dir: "checkpoints"
+#    data_dir: "data"
+#    config_dir: "config"
+#
+#  generation:
+#    max_code_lines: 50
+#    required_files: ["bug.c", "fix.c", "fix.rs", "spec.txt", "info.yaml", "test.c"]
+#
+#  logging:
+#    console_level: "INFO"
+#    file_level: "DEBUG"
+#    colorize_console: true
+
+
+# ============================================================================
+#  SECTION 6: WHAT THIS PROJECT BUILDS (THE BENCHMARK)
+# ============================================================================
+#
+#  FINAL DELIVERABLE: 500 examples of buggy code -> fixed code + formal proofs
+#
+#  Each example folder (benchmark/example_NNN/):
+#  ┌────────────────────────────────────────────────────────────────┐
+#  │ bug.c          Vulnerable C code (e.g., buffer overflow)      │
+#  │ fix.c          Fixed C version (bounds checking, etc.)        │
+#  │ fix.rs         Fixed Rust version (memory-safe translation)   │
+#  │ spec.txt       Plain-English security specification           │
+#  │ spec.dfy       FORMAL Dafny spec (machine-checkable)          │
+#  │ proof.txt      Dafny verifier output (VERIFIED / FAILED)      │
+#  │ info.yaml      Metadata: CVE, vuln type, severity, model,    │
+#  │                cost, timestamp, verification status           │
+#  │ test.c         Test case that triggers the vulnerability      │
+#  └────────────────────────────────────────────────────────────────┘
+#
+#  VULNERABILITY TYPES COVERED:
+#    - buffer_overflow
+#    - use_after_free
+#    - integer_overflow
+#    - null_pointer_dereference
+#    - format_string
+#    - race_condition
+#    - other
+#
+#  CVE SELECTION CRITERIA:
+#    - Source: cvedetails.com, NVD
+#    - Type: Buffer Errors (CWE-119), Memory (CWE-416), etc.
+#    - Severity: CVSS 7.0+
+#    - Year: 2015-2024
+#    - Must have code or clear description
+#    - Small scope (< 50 lines of code)
+#    - Has known fix
+#
+#  info.yaml format (enhanced with tracking):
+#    cve: CVE-2021-3156
+#    vulnerability_type: buffer_overflow
+#    severity: high
+#    created_with: gpt-4o-mini          # which model generated this
+#    generation_cost_usd: 0.0019        # exact cost to generate
+#    generation_attempts: 1             # how many tries
+#    generation_timestamp: "2026-02-15T14:30:25Z"
+#    validated: true
+#    validation_results:
+#      compiles_bug: true
+#      compiles_fix: true
+#      has_all_files: true
+#      metadata_valid: true
+#    dafny_spec: true                   # has spec.dfy been generated?
+#    dafny_verified: true               # did Dafny verify the spec?
+#    dafny_model: gpt-4o-mini           # which model generated spec.dfy
+#    dafny_cost_usd: 0.0012             # cost of Dafny spec generation
+#    dafny_needs_review: false           # flagged for manual fix?
+
+
+# ============================================================================
+#  SECTION 6B: FORMAL VERIFICATION WITH DAFNY (NEW)
+# ============================================================================
+#
+#  WHY DAFNY?
+#    - Machine-checkable proofs that the fix is correct
+#    - Sets this benchmark apart from ALL others (no one else has this)
+#    - Fills the "formal verification" gap in SL5 compliance
+#    - Dafny is widely used in verification research
+#
+#  TWO WORKFLOWS SUPPORTED:
+#
+#  ┌──────────────────────────────────────────────────────────────────────┐
+#  │  OPTION A: Generate Dafny specs WITH examples (--with-dafny flag)   │
+#  │                                                                      │
+#  │  python -m scripts.generate_examples --with-dafny                   │
+#  │                                                                      │
+#  │  For each CVE:                                                       │
+#  │    1. Generate bug.c, fix.c, fix.rs, spec.txt, test.c (as before)  │
+#  │    2. ALSO generate spec.dfy (Dafny formal spec) via GPT            │
+#  │    3. Run Dafny verifier on spec.dfy                                │
+#  │    4. Save proof.txt with output                                     │
+#  │    5. If verification fails, flag for manual review                 │
+#  │                                                                      │
+#  │  Cost: ~$0.001 extra per example (mini) for the Dafny prompt       │
+#  │  Timeline: Weeks 1-4 generation + Weeks 5-8 fix unverified specs   │
+#  └──────────────────────────────────────────────────────────────────────┘
+#
+#  ┌──────────────────────────────────────────────────────────────────────┐
+#  │  OPTION B: Add Dafny specs LATER (scripts/add_dafny_specs.py)       │
+#  │                                                                      │
+#  │  python -m scripts.add_dafny_specs                                  │
+#  │                                                                      │
+#  │  Retrofits spec.dfy and proof.txt onto existing examples:           │
+#  │    1. Scan benchmark/ for examples missing spec.dfy                 │
+#  │    2. Read bug.c, fix.c, spec.txt from each                        │
+#  │    3. Generate spec.dfy via GPT                                     │
+#  │    4. Run Dafny verifier                                            │
+#  │    5. Save proof.txt, update info.yaml                              │
+#  │                                                                      │
+#  │  Has its own checkpoint: checkpoints/dafny_state.json               │
+#  │  Full resume support — pick up where you left off                   │
+#  │                                                                      │
+#  │  Timeline: Run after basic generation is done (v1.0 -> v1.1)       │
+#  └──────────────────────────────────────────────────────────────────────┘
+#
+#  DAFNY VERIFICATION FLOW:
+#    1. GPT generates spec.dfy from bug.c + fix.c + spec.txt
+#    2. If Dafny is installed locally: run `dafny verify spec.dfy`
+#    3. Capture output to proof.txt
+#    4. Parse result: VERIFIED / FAILED / DAFNY_NOT_INSTALLED
+#    5. If FAILED: flag in info.yaml (dafny_needs_review: true)
+#    6. ~50% expected to auto-verify; rest need manual iteration
+#
+#  ESTIMATED ADDITIONAL COST:
+#    500 Dafny specs on mini:    500 * $0.001 = $0.50
+#    100 retries on gpt-4o:     100 * $0.04  = $4.00
+#    TOTAL:                     ~$4.50 additional
+#
+#  EXPECTED RESULTS:
+#    ~250/500 auto-verify on first try
+#    ~150/500 verify after GPT retry
+#    ~100/500 need manual Dafny debugging
+
+
+# ============================================================================
+#  SECTION 7: PHASED EXECUTION PLAN
+# ============================================================================
+#
+#  ┌──────────────────────────────────────────────────────────────────────────┐
+#  │  PHASE 0: INFRASTRUCTURE (Day 1)                                       │
+#  │  Build the logging, cost tracking, and checkpoint systems FIRST.       │
+#  │  Nothing else runs without these.                                      │
+#  │                                                                         │
+#  │  Deliverables:                                                          │
+#  │   - config/settings.yaml                                                │
+#  │   - scripts/logger.py                                                   │
+#  │   - scripts/cost_tracker.py                                             │
+#  │   - scripts/checkpoint.py                                               │
+#  │   - scripts/api_client.py                                               │
+#  │   - requirements.txt                                                    │
+#  │   - Directory structure created                                         │
+#  │                                                                         │
+#  │  Test: Run a single API call, verify logs/cost_tracker.json updated,   │
+#  │        verify console output looks right, verify checkpoint saves.      │
+#  │                                                                         │
+#  │  Estimated cost: ~$0.01 (one test call)                                │
+#  └──────────────────────────────────────────────────────────────────────────┘
+#
+#  ┌──────────────────────────────────────────────────────────────────────────┐
+#  │  PHASE 1: GENERATE DATASET (Weeks 1-4)                                 │
+#  │  Use GPT API to create 500 examples from CVEs.                         │
+#  │                                                                         │
+#  │  Steps:                                                                 │
+#  │   1. Write prompts.py with EXTRACTION_PROMPT                           │
+#  │   2. Write generate_examples.py with full pipeline                     │
+#  │   3. Collect 500 CVE IDs into data/cve_list.txt                        │
+#  │   4. Run generation (can stop/resume anytime)                          │
+#  │   5. Monitor via logs/budget_report.txt                                │
+#  │                                                                         │
+#  │  Milestone checkpoints:                                                 │
+#  │   - Day 2:   1 perfect example (verify whole pipeline works)           │
+#  │   - Day 3:   5 examples (iterate on prompt quality)                    │
+#  │   - Week 1:  50 examples                                               │
+#  │   - Week 4:  500 examples generated                                    │
+#  │                                                                         │
+#  │  Estimated cost: $5-25 (depending on fallback rate)                    │
+#  │  Estimated time: 80-100 hours                                          │
+#  └──────────────────────────────────────────────────────────────────────────┘
+#
+#  ┌──────────────────────────────────────────────────────────────────────────┐
+#  │  PHASE 2: VALIDATE DATASET (Weeks 5-6)                                 │
+#  │  Automated + manual validation.                                        │
+#  │                                                                         │
+#  │  Steps:                                                                 │
+#  │   1. Run validate.py on all 500 examples                               │
+#  │   2. Auto-fix: regenerate examples that fail compilation               │
+#  │   3. Manual review: 50 random examples (~20 hours)                     │
+#  │   4. Document accuracy (target: 90-96%)                                │
+#  │                                                                         │
+#  │  Estimated cost: $3-5 (regeneration of failures)                       │
+#  │  Estimated time: 20-30 hours                                           │
+#  └──────────────────────────────────────────────────────────────────────────┘
+#
+#  ┌──────────────────────────────────────────────────────────────────────────┐
+#  │  PHASE 2B: FORMAL VERIFICATION (Weeks 7-8)                             │
+#  │  Add Dafny specs to all 500 examples.                                  │
+#  │                                                                         │
+#  │  Steps:                                                                 │
+#  │   1. Run add_dafny_specs.py on all 500 examples                       │
+#  │   2. ~250 auto-verify, ~250 need manual fixing                        │
+#  │   3. Iterate on failed specs (GPT retry + manual debug)               │
+#  │   4. Target: 400+ verified (80%+)                                     │
+#  │                                                                         │
+#  │  Estimated cost: $5-10 (Dafny generation + retries)                   │
+#  │  Estimated time: 30-40 hours (includes manual Dafny debugging)        │
+#  └──────────────────────────────────────────────────────────────────────────┘
+#
+#  ┌──────────────────────────────────────────────────────────────────────────┐
+#  │  PHASE 3: EVALUATION & PAPER (Weeks 9-12)                              │
+#  │  Build evaluation framework, run baselines, write paper.               │
+#  │                                                                         │
+#  │  Steps:                                                                 │
+#  │   1. Write evaluate.py                                                  │
+#  │   2. Run GPT-4o-mini baseline on all 500 examples                      │
+#  │   3. Run GPT-4o baseline on all 500 examples                           │
+#  │   4. Static analyzer baselines (Clang, Infer)                          │
+#  │   5. Compute metrics, create leaderboard                               │
+#  │   6. Write paper (highlight formal verification angle)                 │
+#  │   7. GitHub release + submit to conference                             │
+#  │                                                                         │
+#  │  Estimated cost: $10-30 (evaluation runs)                              │
+#  │  Estimated time: 40-50 hours                                           │
+#  └──────────────────────────────────────────────────────────────────────────┘
+#
+#  TOTAL BUDGET PROJECTION:
+#  ┌──────────────────────────────────────────────────────────────────────┐
+#  │  Phase 0 (Infrastructure):        $0.01                             │
+#  │  Phase 1 (Generation):            $5 - $25                          │
+#  │  Phase 2 (Validation/Regen):      $3 - $5                           │
+#  │  Phase 2B (Dafny Specs):          $5 - $10                          │
+#  │  Phase 3 (Evaluation):            $10 - $30                         │
+#  │  Buffer:                          $10                               │
+#  │  ─────────────────────────────────────                              │
+#  │  PROJECTED TOTAL:                 $33 - $80                         │
+#  │  BUDGET:                          $100                              │
+#  │  SAFETY MARGIN:                   $20 - $67                         │
+#  └──────────────────────────────────────────────────────────────────────┘
+
+
+# ============================================================================
+#  SECTION 8: DEPENDENCIES (requirements.txt)
+# ============================================================================
+#
+#  openai            # OpenAI API client
+#  pyyaml            # YAML parsing for info.yaml
+#  python-dotenv     # Load .env file for API key
+#  colorama          # Colored console output (Windows compatible)
+#  tqdm              # Progress bars for batch operations
+
+
+# ============================================================================
+#  SECTION 9: IMPORTANT DESIGN DECISIONS
+# ============================================================================
+#
+#  1. WHY gpt-4o-mini FIRST?
+#     - 17x cheaper on input, 17x cheaper on output than gpt-4o
+#     - For structured extraction tasks, mini is often sufficient
+#     - Fallback to gpt-4o catches the cases where mini fails
+#     - This strategy keeps us well under $100
+#
+#  2. WHY JSONL (not JSON) FOR LOGS?
+#     - Append-only: just add lines, never rewrite whole file
+#     - Crash-safe: if program dies mid-write, we lose at most 1 line
+#     - Easy to parse: one JSON object per line
+#     - Easy to grep/filter with standard tools
+#
+#  3. WHY ATOMIC CHECKPOINT WRITES?
+#     - Write to .tmp file, then os.replace() to final name
+#     - If crash happens during write, old checkpoint is still intact
+#     - os.replace() is atomic on all platforms
+#
+#  4. WHY SIGNAL HANDLERS?
+#     - Ctrl+C (SIGINT) should save state, not corrupt it
+#     - Register handler that saves checkpoint + cost tracker on exit
+#     - Prevents data loss on user interruption
+#
+#  5. WHY TRACK COST PER EXAMPLE?
+#     - Stored in info.yaml so we know exactly what each example cost
+#     - Can identify which CVEs are "expensive" (need gpt-4o)
+#     - Can optimize prompts for expensive categories
+#     - Full audit trail
+#
+#  6. WHY RUN HISTORY FOLDERS?
+#     - Each run gets its own folder with timestamp
+#     - Can compare runs: "did my prompt change improve quality?"
+#     - Never overwrite old data
+#     - Easy to find "what happened at 3pm yesterday"
+
+
+# ============================================================================
+#  SECTION 10: QUICK-START COMMANDS
+# ============================================================================
+#
+#  # Install dependencies
+#  pip install -r requirements.txt
+#
+#  # Generate examples (will resume from checkpoint if exists)
+#  python -m scripts.generate_examples
+#
+#  # Generate with Dafny specs included (Option A)
+#  python -m scripts.generate_examples --with-dafny
+#
+#  # Generate just 5 examples for testing
+#  python -m scripts.generate_examples --limit 5
+#
+#  # Add Dafny specs to existing examples (Option B — retrofit)
+#  python -m scripts.add_dafny_specs
+#
+#  # Add Dafny specs to just 5 examples for testing
+#  python -m scripts.add_dafny_specs --limit 5
+#
+#  # Check budget status
+#  python -m scripts.cost_tracker --report
+#
+#  # Validate all generated examples (checks Dafny files if present)
+#  python -m scripts.validate
+#
+#  # Run evaluation baselines
+#  python -m scripts.evaluate
+#
+#  # View current progress (all phases)
+#  python -m scripts.checkpoint --status
+
+
+# ============================================================================
+#  SECTION 11: FIRST ACTION ITEMS (DO THESE IN ORDER)
+# ============================================================================
+#
+#  [ ] 1. Create directory structure (benchmark/, scripts/, logs/, etc.)
+#  [ ] 2. Create requirements.txt and pip install
+#  [ ] 3. Create config/settings.yaml
+#  [ ] 4. Build scripts/logger.py
+#  [ ] 5. Build scripts/cost_tracker.py
+#  [ ] 6. Build scripts/checkpoint.py
+#  [ ] 7. Build scripts/api_client.py
+#  [ ] 8. Test: make one API call, verify all logging works
+#  [ ] 9. Build scripts/prompts.py
+#  [ ] 10. Build scripts/generate_examples.py
+#  [ ] 11. Generate example_001, manually inspect
+#  [ ] 12. Generate 5 examples, check quality
+#  [ ] 13. Collect 500 CVEs into data/cve_list.txt
+#  [ ] 14. Run full generation (stop/resume as needed)
+#  [ ] 15. Build scripts/validate.py
+#  [ ] 16. Run validation, fix failures
+#  [ ] 17. Build scripts/evaluate.py
+#  [ ] 18. Run baselines
+#  [ ] 19. Write paper
+#  [ ] 20. Release on GitHub
+
+
+# ============================================================================
+#  END OF OUTLINE
+# ============================================================================

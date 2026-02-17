@@ -1,0 +1,1 @@
+The original code was vulnerable due to an unchecked extraction of the extension header length from an incoming ICMPv6 packet, which could lead to an integer underflow when calculating the new packet length. This could allow an attacker to craft a malicious packet that causes memory corruption, potentially leading to arbitrary code execution or denial of service.

@@ -1,0 +1,1 @@
+The original code was vulnerable to an out-of-bounds read due to insufficient checks on the number of flags being parsed from the input string. If the input contained more flags than the predefined maximum, it could lead to memory corruption or crashes, as the code did not properly handle the condition where the maximum number of flags was exceeded.

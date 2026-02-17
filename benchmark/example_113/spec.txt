@@ -1,0 +1,1 @@
+The original code was vulnerable due to a use-after-free condition where memory was accessed after it had been freed. Specifically, after freeing the `data` pointer, the code attempted to dereference it, leading to potential arbitrary code execution or crashes. The fix involved nullifying the pointer after freeing it and checking for null before access.

@@ -1,0 +1,1 @@
+The original code was vulnerable to a buffer overflow because it did not check whether the size of the incoming packet was sufficient to safely access memory beyond the VLAN header. This oversight allowed an attacker to send a specially crafted packet that could lead to out-of-bounds memory access, potentially crashing the QEMU process and causing a denial of service.

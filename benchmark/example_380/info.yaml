@@ -1,0 +1,27 @@
+commit_url: null
+created_with: gpt-4o-mini
+cve: CVE-2018-6952
+cvss_score: 7.5
+cwe_id: CWE-415
+dafny_fix_cost_usd: 0.016321
+dafny_fix_model: gpt-5.2
+dafny_needs_review: false
+dafny_spec: true
+dafny_verified: true
+generation_attempts: 1
+generation_cost_usd: 0.00052
+generation_timestamp: '2026-02-16T12:13:46.173254+00:00'
+patch_file: null
+severity: high
+source: cve_description
+validated: true
+validation_results:
+  compiles_bug: true
+  compiles_fix: true
+  compiles_test: true
+  dafny_verified: null
+  has_all_files: true
+  has_dafny_spec: true
+  metadata_valid: true
+  spec_nonempty: true
+vulnerability_type: use_after_free

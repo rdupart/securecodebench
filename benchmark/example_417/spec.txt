@@ -1,0 +1,1 @@
+The original code was vulnerable to a NULL pointer dereference, which could lead to a crash when attempting to access the `data` field of an `Image` structure that was not properly initialized. The fix ensures that both the `img` pointer and its `data` field are checked for NULL before proceeding with any operations, thus preventing the application from crashing.

@@ -1,0 +1,1 @@
+The original code was vulnerable to an integer underflow when processing certificate lists. If a negative number was passed as the number of certificates, it could lead to incorrect calculations and potentially crash the application. The fix ensures that the input is validated and checks for conditions that could lead to an overflow before performing any calculations.

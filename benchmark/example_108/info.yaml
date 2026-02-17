@@ -1,0 +1,27 @@
+commit_url: null
+created_with: gpt-4o-mini
+cve: CVE-2015-8821
+cvss_score: 8.8
+cwe_id: CWE-416
+dafny_fix_cost_usd: 0.008862
+dafny_fix_model: o3-mini
+dafny_needs_review: false
+dafny_spec: true
+dafny_verified: true
+generation_attempts: 1
+generation_cost_usd: 0.000734
+generation_timestamp: '2026-02-16T03:06:57.955806+00:00'
+patch_file: null
+severity: high
+source: cve_description
+validated: true
+validation_results:
+  compiles_bug: true
+  compiles_fix: true
+  compiles_test: true
+  dafny_verified: null
+  has_all_files: true
+  has_dafny_spec: true
+  metadata_valid: true
+  spec_nonempty: true
+vulnerability_type: use_after_free

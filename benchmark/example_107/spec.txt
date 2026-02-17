@@ -1,0 +1,1 @@
+The original code contained a use-after-free vulnerability, where the `process_frame` function was called after the `frame` had been freed. This allowed an attacker to potentially exploit the freed memory, leading to arbitrary code execution. The fixed version ensures that the frame is processed before it is freed, thus eliminating the risk of accessing deallocated memory.

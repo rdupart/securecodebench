@@ -1,0 +1,1 @@
+The original code was vulnerable due to a use-after-free condition where the program accessed memory that had already been freed. This could allow an attacker to manipulate the program's behavior or execute arbitrary code by accessing the freed memory. The fix involved ensuring that pointers to freed memory were set to `NULL` to prevent further access.

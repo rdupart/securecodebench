@@ -1,0 +1,56 @@
+budget:
+  limit_usd: 100.00
+  hard_stop_usd: 95.00
+  warning_thresholds: [50, 75, 90, 95]
+
+models:
+  default: "gpt-4o-mini"
+  fallback: "gpt-4o"
+  max_retries_before_fallback: 2
+  temperature: 0.3
+  max_tokens: 4096
+
+rate_limiting:
+  delay_between_calls_sec: 1.0
+  max_retries_on_rate_limit: 5
+  backoff_multiplier: 2.0
+
+paths:
+  benchmark_dir: "benchmark"
+  logs_dir: "logs"
+  checkpoints_dir: "checkpoints"
+  data_dir: "data"
+  config_dir: "config"
+  cve_cache_dir: "data/cve_cache"
+
+nvd:
+  api_base: "https://services.nvd.nist.gov/rest/json/cves/2.0"
+  delay_between_requests_sec: 6.0    # NVD rate limit (no API key)
+
+github:
+  fetch_patches: true                 # Try to fetch real patch diffs
+  timeout_sec: 30
+
+generation:
+  max_code_lines: 50
+  required_files:
+    - "bug.c"
+    - "fix.c"
+    - "fix.rs"
+    - "spec.txt"
+    - "info.yaml"
+    - "test.c"
+
+dafny:
+  enabled: false                   # Set true or use --with-dafny flag
+  dafny_command: "dafny"           # Path to dafny binary (or just "dafny" if on PATH)
+  verify_timeout_sec: 30           # Timeout for dafny verify per file
+  max_spec_lines: 60
+  extra_files:
+    - "spec.dfy"
+    - "proof.txt"
+
+logging:
+  console_level: "INFO"
+  file_level: "DEBUG"
+  colorize_console: true

@@ -1,0 +1,1 @@
+The original code was vulnerable due to improper handling of memory allocation with `realloc()`. If `realloc()` fails, the original pointer remains valid, but the code incorrectly frees it regardless, leading to a use-after-free scenario. This could allow an attacker to exploit the application, potentially causing a denial of service or other unspecified impacts.

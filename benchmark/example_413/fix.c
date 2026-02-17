@@ -1,0 +1,38 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+#define IS_UNDEF 0
+#define Z_TYPE(x) ((x) ? IS_UNDEF : 1)
+
+typedef struct {
+    int top;
+    int done;
+} Stack;
+
+typedef struct {
+    void *data;
+} Entry;
+
+void fixed_function(Stack *stack, Entry *ent1) {
+    if (Z_TYPE(ent1->data) == IS_UNDEF) {
+        if (stack->top > 1) {
+            stack->top--;
+            efree(ent1);
+        } else {
+            stack->done = 1;
+        }
+        return;
+    }
+}
+
+void efree(Entry *ent) {
+    free(ent);
+}
+
+int main() {
+    Stack stack = {2, 0};
+    Entry *ent1 = (Entry *)malloc(sizeof(Entry));
+    ent1->data = NULL; // Simulating undefined data
+    fixed_function(&stack, ent1);
+    return 0;
+}

@@ -1,0 +1,1 @@
+The original code was vulnerable to a heap-based buffer overflow due to the lack of input length validation when copying user-supplied data into a fixed-size buffer. An attacker could exploit this vulnerability by providing excessively long input strings, potentially leading to arbitrary code execution or data corruption.

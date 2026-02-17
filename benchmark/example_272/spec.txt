@@ -1,0 +1,1 @@
+The original code is vulnerable due to a double free condition where the memory allocated for `data` is freed twice, leading to undefined behavior and potential remote code execution. This occurs because the pointer to the allocated memory is not set to `NULL` after the first free, allowing subsequent operations to attempt to free the same memory again.

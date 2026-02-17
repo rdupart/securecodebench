@@ -1,0 +1,1 @@
+The original code contained a double free vulnerability, where the same memory was freed twice without being reallocated. This could lead to undefined behavior, including potential memory corruption or crashes. The fix involved nullifying the pointer after the first free operation to ensure that any subsequent free calls would not attempt to free the same memory again.

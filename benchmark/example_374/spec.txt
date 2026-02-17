@@ -1,0 +1,1 @@
+The original code was vulnerable to an out-of-bounds read because it did not validate the size of the buffer before attempting to read data into a newly allocated section. If an attacker provided a buffer that was smaller than expected, it could lead to reading beyond the allocated memory, potentially causing a denial of service or exposing sensitive information.

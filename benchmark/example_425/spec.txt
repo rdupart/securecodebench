@@ -1,0 +1,1 @@
+The original code was vulnerable to a null pointer dereference because it did not check if the `PackPositions` pointer was NULL before attempting to access its contents. This could lead to a crash or denial of service when processing malformed 7z files, as the program would attempt to dereference a NULL pointer, resulting in undefined behavior.

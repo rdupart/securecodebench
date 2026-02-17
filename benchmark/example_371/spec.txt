@@ -1,0 +1,1 @@
+The original code was vulnerable because it incorrectly returned success when the calculated size of a map16 packet could lead to reading outside the bounds of the provided buffer. This could allow an attacker to craft a specially formatted packet that, when processed, would lead to a denial of service by causing the application to access invalid memory.

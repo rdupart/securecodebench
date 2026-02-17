@@ -1,0 +1,1 @@
+The original code was vulnerable because it did not validate the number of decomposition levels against the size of the input data array. This lack of validation could lead to out-of-bounds memory access, potentially causing a denial of service or other undefined behavior when processing crafted JPEG 2000 data.

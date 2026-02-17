@@ -1,0 +1,1 @@
+The original code contained a use-after-free vulnerability where memory was accessed after it had been freed. This could lead to arbitrary code execution or crashes, as the program attempted to read from a memory location that was no longer valid. The fixed version ensures that the pointer to the freed memory is set to NULL, preventing any accidental access to deallocated memory.

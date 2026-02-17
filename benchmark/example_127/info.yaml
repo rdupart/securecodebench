@@ -1,0 +1,27 @@
+commit_url: https://github.com/TigerVNC/tigervnc/commit/f3afa24da144409a3c3a0e35913112583d987671
+created_with: gpt-4o-mini
+cve: CVE-2017-7393
+cvss_score: 8.8
+cwe_id: CWE-415
+dafny_fix_cost_usd: 0.015467
+dafny_fix_model: gpt-5.2
+dafny_needs_review: false
+dafny_spec: true
+dafny_verified: true
+generation_attempts: 1
+generation_cost_usd: 0.00062
+generation_timestamp: '2026-02-16T03:15:04.545536+00:00'
+patch_file: common/rfb/VNCSConnectionST.cxx
+severity: high
+source: real_patch
+validated: true
+validation_results:
+  compiles_bug: true
+  compiles_fix: true
+  compiles_test: true
+  dafny_verified: null
+  has_all_files: true
+  has_dafny_spec: true
+  metadata_valid: true
+  spec_nonempty: true
+vulnerability_type: use_after_free

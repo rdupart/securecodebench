@@ -1,0 +1,1 @@
+The original code was vulnerable due to an off-by-one error in the loop condition, which allowed access to memory beyond the allocated array size. This could lead to a dereference of an invalid pointer, resulting in arbitrary code execution or denial of service. The fixed version ensures that the loop iterates only within the bounds of the allocated memory.

@@ -1,0 +1,27 @@
+commit_url: https://github.com/php/php-src/commit/97eff7eb57fc2320c267a949cffd622c38712484
+created_with: gpt-4o-mini
+cve: CVE-2016-5093
+cvss_score: 8.6
+cwe_id: CWE-125
+dafny_fix_cost_usd: 0.01152
+dafny_fix_model: o3
+dafny_needs_review: false
+dafny_spec: true
+dafny_verified: true
+generation_attempts: 1
+generation_cost_usd: 0.000928
+generation_timestamp: '2026-02-16T03:32:22.909697+00:00'
+patch_file: ext/intl/locale/locale_methods.c
+severity: high
+source: real_patch
+validated: true
+validation_results:
+  compiles_bug: true
+  compiles_fix: true
+  compiles_test: true
+  dafny_verified: null
+  has_all_files: true
+  has_dafny_spec: true
+  metadata_valid: true
+  spec_nonempty: true
+vulnerability_type: buffer_overflow

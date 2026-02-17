@@ -1,0 +1,21 @@
+module BufferOverflowExample {
+    method SafeFunction(input: seq<char>) returns (buffer: array<char>)
+        requires |input| >= 0
+        ensures buffer.Length == 64
+        ensures forall i :: 0 <= i < |input| && i < 63 ==> buffer[i] == input[i]
+        ensures buffer[63] == '\0'
+    {
+        buffer := new char[64];
+        var len := if |input| > 63 then 63 else |input|;
+
+        var i := 0;
+        while i < len
+            invariant 0 <= i <= len
+            invariant forall j :: 0 <= j < i ==> buffer[j] == input[j]
+        {
+            buffer[i] := input[i];
+            i := i + 1;
+        }
+        buffer[63] := '\0'; // Null-terminate at the last position
+    }
+}

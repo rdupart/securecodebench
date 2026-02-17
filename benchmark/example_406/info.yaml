@@ -1,0 +1,27 @@
+commit_url: https://github.com/torvalds/linux/commit/ea2bc483ff5caada7c4aa0d5fbf87d3a6590273d
+created_with: gpt-4o-mini
+cve: CVE-2011-2482
+cvss_score: 7.5
+cwe_id: CWE-476
+dafny_fix_cost_usd: 0.026008
+dafny_fix_model: gpt-5.2
+dafny_needs_review: false
+dafny_spec: true
+dafny_verified: true
+generation_attempts: 1
+generation_cost_usd: 0.001021
+generation_timestamp: '2026-02-16T12:24:36.491465+00:00'
+patch_file: net/sctp/socket.c
+severity: high
+source: real_patch
+validated: true
+validation_results:
+  compiles_bug: true
+  compiles_fix: true
+  compiles_test: true
+  dafny_verified: null
+  has_all_files: true
+  has_dafny_spec: true
+  metadata_valid: true
+  spec_nonempty: true
+vulnerability_type: null_pointer_dereference

@@ -1,0 +1,1 @@
+The original code was vulnerable to a use-after-free condition, where the memory allocated for a stylesheet's data was freed but then accessed again, leading to potential arbitrary code execution by an attacker. This occurs because the pointer to the freed memory is still being used, which can lead to undefined behavior and exploitation.
